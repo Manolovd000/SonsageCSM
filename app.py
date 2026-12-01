@@ -721,6 +721,10 @@ def render_missions_detail(df: pd.DataFrame) -> None:
 def render_table(df: pd.DataFrame) -> None:
     st.divider()
     st.subheader("📋 Données détaillées")
+
+    if not dashboard_unlocked():
+        return
+
     st.caption(
         "Les données personnelles (nom, mail, téléphone, contacts) ne sont pas "
         "affichées ici pour préserver la confidentialité des répondants."
@@ -736,9 +740,9 @@ def render_table(df: pd.DataFrame) -> None:
 
 
 def dashboard_unlocked() -> bool:
-    """Accès au tableau de bord protégé par le secret `dashboard_password`.
+    """Accès aux données détaillées protégé par le secret `dashboard_password`.
 
-    Sans ce secret, le tableau de bord reste masqué (sécurité par défaut).
+    Sans ce secret, les données détaillées restent masquées (sécurité par défaut).
     """
     try:
         mot_de_passe = st.secrets.get("dashboard_password", "")
@@ -746,14 +750,14 @@ def dashboard_unlocked() -> bool:
         mot_de_passe = ""
 
     if not mot_de_passe:
-        st.info("Le tableau de bord est réservé à l'équipe d'animation du groupe de travail.")
+        st.info("Les données détaillées sont réservées à l'équipe d'animation du groupe de travail.")
         return False
 
     if st.session_state.get("dashboard_ok"):
         return True
 
     saisie = st.text_input(
-        "Mot de passe du tableau de bord", type="password", key="dashboard_pwd"
+        "Mot de passe (données détaillées)", type="password", key="dashboard_pwd"
     )
     if saisie:
         if hmac.compare_digest(saisie, str(mot_de_passe)):
@@ -766,9 +770,6 @@ def dashboard_unlocked() -> bool:
 def render_dashboard() -> None:
     st.divider()
     st.header("📊 Tableau de bord - Sentiers de Mayotte")
-
-    if not dashboard_unlocked():
-        return
 
     with st.spinner("Chargement des réponses..."):
         df = load_responses()
