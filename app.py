@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import re
 
 import gspread
@@ -721,18 +722,53 @@ def render_table(df: pd.DataFrame) -> None:
     st.divider()
     st.subheader("📋 Données détaillées")
     st.caption(
-        "Les coordonnées personnelles (mail, téléphone) ne sont pas affichées "
-        "ici pour préserver la confidentialité des répondants."
+        "Les données personnelles (nom, mail, téléphone, contacts) ne sont pas "
+        "affichées ici pour préserver la confidentialité des répondants."
     )
 
-    colonnes_sensibles = [c for c in ["Mail", "Téléphone"] if c in df.columns]
+    colonnes_sensibles = [
+        c for c in ["Nom", "Mail", "Téléphone", "Contacts pertinents"]
+        if c in df.columns
+    ]
     df_public = df.drop(columns=colonnes_sensibles)
 
     st.dataframe(df_public, use_container_width=True, height=500)
 
 
+def dashboard_unlocked() -> bool:
+    """Accès au tableau de bord protégé par le secret `dashboard_password`.
+
+    Sans ce secret, le tableau de bord reste masqué (sécurité par défaut).
+    """
+    try:
+        mot_de_passe = st.secrets.get("dashboard_password", "")
+    except Exception:
+        mot_de_passe = ""
+
+    if not mot_de_passe:
+        st.info("Le tableau de bord est réservé à l'équipe d'animation du groupe de travail.")
+        return False
+
+    if st.session_state.get("dashboard_ok"):
+        return True
+
+    saisie = st.text_input(
+        "Mot de passe du tableau de bord", type="password", key="dashboard_pwd"
+    )
+    if saisie:
+        if hmac.compare_digest(saisie, str(mot_de_passe)):
+            st.session_state["dashboard_ok"] = True
+            return True
+        st.error("Mot de passe incorrect.")
+    return False
+
+
 def render_dashboard() -> None:
+    st.divider()
     st.header("📊 Tableau de bord - Sentiers de Mayotte")
+
+    if not dashboard_unlocked():
+        return
 
     with st.spinner("Chargement des réponses..."):
         df = load_responses()
